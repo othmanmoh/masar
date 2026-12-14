@@ -35,14 +35,14 @@ There are two editions:
 ## Known limitations
 
 Not done yet, recommended before real users (tracked as open actions in `PROGRESS.md`):
-- HTTPS hosting (about $5-7/month, with a persistent disk for SQLite and uploads), automatic
-  backups, `TRUST_PROXY=1`, and the `Secure` cookie flag.
+- Free hosting on Vercel + Supabase (D13): code written, not yet deployed. Supabase Free has no
+  automatic backups, and pauses a project after about a week without use.
 - A field pilot on real phones: real GPS, camera, weak networks.
 
 Scale limits:
 - Free services with usage policies: OSM tiles, Photon, Nominatim, routing.openstreetmap.de.
 - The Gemini free-tier quota.
-- Rate limits are in memory (reset on restart; not shared across processes).
+- Vercel Hobby: 4.5 MB per request/response, non-commercial use only. Supabase Free: 500 MB database.
 - Orphan upload files (discarded drafts, removed photos) are never cleaned on the server.
 - Gemini still makes occasional Arabic wording slips.
 

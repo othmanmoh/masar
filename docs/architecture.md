@@ -2,9 +2,11 @@
 
 ## Stack
 
-- **Node.js >= 22.13, zero npm dependencies.** Uses built-in `node:sqlite` (`DatabaseSync`),
-  `node:crypto`, `node:dns`, and a hand-written SMTP client. Keep it dependency-free unless there
-  is a strong reason (decision D1).
+- **Node.js >= 22.13, one npm dependency: `pg`** (Postgres on Supabase, decision D13). Otherwise
+  built-ins: `node:crypto`, `node:dns`, a hand-written SMTP client, `fetch` for Supabase Storage.
+  Add nothing else without a strong reason (D1).
+- **Hosting (planned, D13):** Vercel Hobby runs `api/index.js` (the same `handler` as `npm start`)
+  and serves `public/` itself. Data: Supabase Free, project `masar` (real) and `masar-test` (testing).
 - **Frontend:** vanilla ES modules, a hash router, no build step.
   - From CDNs: Leaflet 1.9.4, Google Fonts (IBM Plex Sans Arabic).
   - Lazy-loaded from cdnjs only when a PDF is generated: html2canvas 1.4.1, jsPDF 2.5.1.
@@ -12,8 +14,9 @@
 ## Running
 
 ```
+npm install        # once: installs pg
 npm start
-# = node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js
+# = node --env-file-if-exists=.env server.js
 ```
 
 Open http://localhost:3000.
@@ -24,11 +27,19 @@ Open http://localhost:3000.
   kill the port-3000 process / `taskkill /FI "WINDOWTITLE eq Masar server*"`, then
   `cmd /k "title Masar server && npm start"`.
 - For testing, never use this instance or its data. See [testing.md](testing.md).
+- Needs internet and the Supabase keys in `.env`: every query goes to Supabase. Locally, point
+  `.env` at **masar-test**. Without `DATABASE_URL` the pages load but every `/api` call fails.
+- `npm run db:setup` creates the tables (`server/schema.sql`) and the private image bucket. Safe to repeat.
+- `npm run migrate:sqlite -- --to <project ref>` copies the old `data/masar.db` + `data/uploads/`
+  into an **empty** project (reads data/ only). Run only with the owner's yes.
 
 ## Data
 
-- `data/masar.db` (SQLite, WAL) and `data/uploads/` (images). Override the folder with `DATA_DIR`.
-- `data/` and `.env` are git-ignored. Schema: [data-model.md](data-model.md).
+- Postgres on Supabase (schema: [data-model.md](data-model.md)); images in the private Storage
+  bucket `uploads`, read and written only by the server with the secret key.
+- Image URLs stay `/uploads/<32 hex>.<ext>`; the server answers them from the bucket (on Vercel
+  through the `/uploads/*` rewrite in `vercel.json`).
+- `data/` (the old SQLite file and images) is the pre-migration copy and backup. Git-ignored, like `.env`.
 
 ## `.env` keys
 
@@ -44,14 +55,25 @@ send their values. `.env.example` documents the keys.
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.gmail.com`, `465` |
 | `SMTP_USER`, `SMTP_PASS` | Gmail address + App Password. Unset = codes print to the server console |
 | `MAIL_FROM` | sender line |
-| `TRUST_PROXY` | not set yet; set to `1` behind a hosting proxy (client IP from `X-Forwarded-For`) |
-| `DATA_DIR` | data folder override |
+| `TRUST_PROXY` | `1` behind a hosting proxy (Vercel): client IP from `X-Forwarded-For`, HTTPS from `X-Forwarded-Proto` (adds `Secure` to the cookie) |
+| `DATABASE_URL` | Supabase Postgres connection string (pooler, transaction mode, port 6543). Secret |
+| `DATABASE_CA` | optional: Supabase's CA certificate (PEM) so the TLS certificate is checked. Unset = encrypted, not checked |
+| `SUPABASE_URL` | `https://<project ref>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | secret key (`sb_secret_...`) or legacy service_role key; used only for Storage. Never the anon/public key |
+| `STORAGE_BUCKET` | default `uploads` |
+| `PG_POOL_MAX` | connections per process, default 3 |
 
 ## Files
 
 ```
-server.js              HTTP server, router, all /api routes, auth, rate limiting, static files, SPA fallback
-server/db.js           SQLite schema + idempotent migrations
+server.js              exported handler(req,res): router, all /api routes, auth, rate limiting, /uploads, static files, SPA fallback; listens only when run directly
+server/db.js           pg Pool + get/all/run helpers (`?` placeholders become $1, $2, ...)
+server/schema.sql      Postgres tables, indexes, RLS (applied by npm run db:setup)
+server/storage.js      Supabase Storage: putImage, getImage, ensureBucket
+api/index.js           Vercel entry: re-exports handler from server.js
+vercel.json            /api/* and /uploads/* -> the function (300 s); everything else -> public/, SPA fallback
+scripts/db-setup.mjs   apply schema.sql + create the bucket
+scripts/migrate-sqlite.mjs  old SQLite + uploads -> an empty Supabase project
 server/ai.js           Recommendations: Gemini + local rule fallback; callGemini() shared helper
 server/vision.js       Photo survey: Gemini suggests answers from the guided street photos
 server/mail.js         Minimal SMTP client (465 TLS or STARTTLS): sendCode(to, code, lang, purpose)

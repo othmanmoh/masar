@@ -4,9 +4,10 @@
 
 ## التشغيل
 
-يحتاج فقط **Node.js 22.13 أو أحدث**، ولا توجد حزم لتثبيتها.
+يحتاج **Node.js 22.13 أو أحدث**، واتصالاً بالإنترنت، ومشروعاً على Supabase (انظر «البيانات» في الأسفل).
 
 ```bash
+npm install
 npm start
 ```
 
@@ -76,4 +77,23 @@ npm start
 
 ## البيانات
 
-تُحفظ كل البيانات في المجلد `data/`: قاعدة البيانات `masar.db` والصور في `uploads/`. لعمل نسخة احتياطية انسخ هذا المجلد.
+تُحفظ البيانات على **Supabase**: الجداول في قاعدة Postgres، والصور في مخزن خاص (bucket) اسمه `uploads`.
+يوجد مشروعان: `masar` للبيانات الحقيقية، و`masar-test` للتجربة. التشغيل على جهازك يكون على `masar-test`.
+
+اكتب في `.env` (أنت بنفسك، من لوحة Supabase):
+```
+DATABASE_URL=...      (Project Settings ← Database ← Connection string ← Transaction pooler)
+SUPABASE_URL=https://<project ref>.supabase.co
+SUPABASE_SECRET_KEY=... (Project Settings ← API Keys ← Secret key)
+```
+ثم مرة واحدة لكل مشروع: `npm run db:setup` لإنشاء الجداول والمخزن.
+
+**النسخ الاحتياطي:** الخطة المجانية في Supabase لا تأخذ نسخاً احتياطية تلقائياً، وتوقف المشروع مؤقتاً بعد أسبوع تقريباً بلا استخدام (البيانات تبقى، ويُعاد تشغيله من اللوحة).
+
+المجلد `data/` فيه النسخة القديمة (SQLite) قبل النقل، ويبقى كنسخة احتياطية.
+
+## النشر على Vercel
+
+- الملف `vercel.json` جاهز: الصفحات من `public/`، و`/api` و`/uploads` تذهب إلى `api/index.js`.
+- في إعدادات المشروع على Vercel أضف نفس مفاتيح `.env`، و`TRUST_PROXY=1`.
+- الخطة المجانية (Hobby) للاستخدام غير التجاري فقط.

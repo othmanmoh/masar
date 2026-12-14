@@ -5,7 +5,14 @@
   "description": "Street survey tool — field observation, scoring and tactical recommendations",
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "db:setup": "node --env-file-if-exists=.env scripts/db-setup.mjs",
+    "migrate:sqlite": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/migrate-sqlite.mjs"
   },
-  "engines": { "node": ">=22.13" }
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
 }

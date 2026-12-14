@@ -32,7 +32,7 @@ Routes need a verified session unless marked "no auth".
 |---|---|
 | `GET /api/surveys` | own surveys |
 | `POST /api/surveys` | server re-validates answers and computes the score. Also takes `method` (`manual`/`photos`), `streetPhotos [{slot, url}]`, `consent` (photos may go to Gemini) |
-| `POST /api/vision {photos:[{slot,url}], consent:true, street, place, lengthM, period, lang}` | photo survey: Gemini suggests answers from 3-6 guided photos. Returns `{answers:{qid:{v,c,why,photos,slots}}, asked, model}` (`slots` = the slot names of the photos cited); nothing stored. Errors: `ai_off` 503, `consent_required`, `photos_few` (< 3 readable photos), `ai_failed` 502, `too_many_attempts` (15 per user per hour, in memory) |
+| `POST /api/vision {photos:[{slot,url}], consent:true, street, place, lengthM, period, lang}` | photo survey: Gemini suggests answers from 3-6 guided photos. Returns `{answers:{qid:{v,c,why,photos,slots}}, asked, model}` (`slots` = the slot names of the photos cited); nothing stored. Errors: `ai_off` 503, `consent_required`, `photos_few` (< 3 readable photos), `ai_failed` 502, `too_many_attempts` (15 per user per hour) |
 | `GET /api/surveys/:id` | adds `group {key, count, average}` when the street has several team surveys |
 | `DELETE /api/surveys/:id` | owner, or the team leader for team surveys |
 | `POST /api/surveys/:id/share {share: true|false}` | personal <-> shared |

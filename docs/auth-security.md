@@ -35,14 +35,16 @@ session for a verified account with any code - a real bug, fixed. Keep it that w
   only after `/api/me/email/verify`.
 - **Password confirmations** (change password, delete account): 5 tries per 15 min per user.
 - **Email sending:** 10 code emails per network per hour. **Code guesses:** 30 per network per 15 min.
-- **Rate limits are in memory** and reset on server restart.
+- **Rate limits are in the database** (`rate_limits`), shared by every server instance; a restart does not reset them.
 - **Client IP:** `req.socket.remoteAddress`, or `X-Forwarded-For` when `TRUST_PROXY` is set.
+- **Cookie:** gets `Secure` when the request is HTTPS (directly, or `X-Forwarded-Proto: https` with `TRUST_PROXY`).
 - **`getUser()`** only returns users with `email_verified = 1`.
-- **Uploads:** `POST /api/upload` takes a base64 data URL (jpeg/png/webp, <= 5 MB) and saves it as
-  `/uploads/<32 hex>.<ext>`. Only such URLs are accepted in answers and avatars. The browser
+- **Uploads:** `POST /api/upload` takes a base64 data URL (jpeg/png/webp, <= 5 MB) and stores it in the private
+  Supabase Storage bucket; its URL is `/uploads/<32 hex>.<ext>`, served by the server from the bucket. Only such URLs are accepted in answers and avatars. The browser
   resizes photos first (1280 px, JPEG 0.82).
 - The server validates every input and recomputes scores; never trust the client.
 
 ## Before going public (not done)
 
-HTTPS, `TRUST_PROXY=1`, the `Secure` cookie flag, backups. See `PROGRESS.md` open actions.
+Deploy on Vercel (HTTPS) with `TRUST_PROXY=1`; a backup routine (Supabase Free has no automatic
+backups). See `PROGRESS.md` open actions.

@@ -5,8 +5,8 @@ can't-observe questions across 8 criteria, and gets a score plus cheap "tactical
 interventions (Gemini, with a built-in fallback). Teams share surveys; streets are ranked on a map;
 PDF reports. Arabic first (RTL), English too. A separate no-server offline PWA lives in `offline/`.
 
-Stack: Node.js >= 22.13, **zero npm dependencies** (`node:http`, `node:sqlite`, hand-written SMTP),
-vanilla ES-module frontend with no build step, Leaflet. Details: `docs/architecture.md`.
+Stack: Node.js >= 22.13, one npm dependency `pg` (Supabase Postgres, D13), `node:http`, hand-written SMTP,
+vanilla ES-module frontend with no build step, Leaflet. Hosting target: Vercel + Supabase (not deployed yet). Details: `docs/architecture.md`.
 Run: `npm start` -> http://localhost:3000 (owner's window "Masar server"). Offline: `node offline/serve.js` -> :8080.
 Tests: none automated. Test on a separate copy only - `docs/testing.md`.
 
@@ -82,9 +82,10 @@ Keep the always-loaded context small:
 
 ## Data and secret safety
 
-- `data/masar.db` and `data/uploads/` are **real user data**. Never test against them; never modify,
-  delete or reset them without a yes. Use a scratch `DATA_DIR` and port (`docs/testing.md`).
-- Schema changes: additive, idempotent migrations in `server/db.js` (`PRAGMA table_info` then `ADD COLUMN`).
+- **Real user data:** the Supabase project `masar`, and `data/masar.db` + `data/uploads/` (old copy,
+  the backup). Never test against them; never modify, delete or reset them without a yes.
+  Test on `masar-test` or a local test database, on another port (`docs/testing.md`).
+- Schema changes: additive, idempotent SQL in `server/schema.sql`, applied with `npm run db:setup`, masar-test first.
 - Never run SQL that changes data without showing it and getting a yes (the SQL guard hook also asks).
 - `.env` holds real secrets (Gmail app password, Gemini key). Never print, copy, commit or send them.
   Test servers run **without** `--env-file` so no real emails go out.
@@ -107,8 +108,9 @@ One line each. Add a trap the first time something fails silently.
 - `offline/js/questions.js` was an exact copy of the main one until 2026-12-12; the main scoring has changed since (A9). `i18n.js` / `icons.js` / `recs.js` are adapted copies (F9).
 - Don't use CARTO map tiles - they now need an API key (F5).
 - Headless Chrome `--user-data-dir` must be outside Windows Temp (F4).
-- Rate limits are in memory: they reset on restart.
-- No git repo yet: there is no undo for file edits beyond `/rewind`.
+- Rate limits are in the database (`rate_limits`): restarting does not clear them.
+- Git: main + gh-pages (offline/ only) on othmanmoh/masar. PROGRESS.md, progress/, data/ and .env* are ignored.
+- `.env*` files are permission-denied to Claude: the owner edits them; check them only with scripts that print yes/no.
 
 ---
 
