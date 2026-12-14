@@ -1,0 +1,11 @@
+{
+  "name": "masar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Street survey tool — field observation, scoring and tactical recommendations",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js"
+  },
+  "engines": { "node": ">=22.13" }
+}

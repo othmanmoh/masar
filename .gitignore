@@ -1,0 +1,14 @@
+node_modules/
+data/
+.env
+
+# Claude Code - private progress log and local state
+PROGRESS.md
+progress/
+.claude/state/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Not published (A5)
+PROJECT_CONTEXT.md
+claude-code-setup-kit.zip
