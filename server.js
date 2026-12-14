@@ -772,7 +772,7 @@ export async function handler(req, res) {
 // Vercel detects server.js at the project root as its entry point and needs a default export.
 export default handler;
 
-// `npm start` / `node server.js`: run a normal web server. Imported by api/index.js on Vercel: do nothing here.
+// `npm start` / `node server.js`: run a normal web server. On Vercel: do nothing here.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   http.createServer(handler).listen(PORT, () => {
     console.log(`Masar is running → http://localhost:${PORT}`);

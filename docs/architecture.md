@@ -5,7 +5,7 @@
 - **Node.js >= 22.13, one npm dependency: `pg`** (Postgres on Supabase, decision D13). Otherwise
   built-ins: `node:crypto`, `node:dns`, a hand-written SMTP client, `fetch` for Supabase Storage.
   Add nothing else without a strong reason (D1).
-- **Hosting (planned, D13):** Vercel Hobby runs `api/index.js` (the same `handler` as `npm start`)
+- **Hosting (planned, D13):** Vercel Hobby detects `server.js` at the root and runs its default export (the same `handler` as `npm start`)
   and serves `public/` itself. Data: Supabase Free, project `masar` (real) and `masar-test` (testing).
 - **Frontend:** vanilla ES modules, a hash router, no build step.
   - From CDNs: Leaflet 1.9.4, Google Fonts (IBM Plex Sans Arabic).
@@ -38,7 +38,7 @@ Open http://localhost:3000.
 - Postgres on Supabase (schema: [data-model.md](data-model.md)); images in the private Storage
   bucket `uploads`, read and written only by the server with the secret key.
 - Image URLs stay `/uploads/<32 hex>.<ext>`; the server answers them from the bucket (on Vercel
-  through the `/uploads/*` rewrite in `vercel.json`).
+  because every path that is not a file in `public/` goes to `server.js`).
 - `data/` (the old SQLite file and images) is the pre-migration copy and backup. Git-ignored, like `.env`.
 
 ## `.env` keys
@@ -70,8 +70,7 @@ server.js              exported handler(req,res): router, all /api routes, auth,
 server/db.js           pg Pool + get/all/run helpers (`?` placeholders become $1, $2, ...)
 server/schema.sql      Postgres tables, indexes, RLS (applied by npm run db:setup)
 server/storage.js      Supabase Storage: putImage, getImage, ensureBucket
-api/index.js           Vercel entry: re-exports handler from server.js
-vercel.json            /api/* and /uploads/* -> the function (300 s); everything else -> public/, SPA fallback
+vercel.json            region fra1 only. Vercel serves public/ itself and sends every other path to server.js (no rewrites: they broke /api)
 scripts/db-setup.mjs   apply schema.sql + create the bucket
 scripts/migrate-sqlite.mjs  old SQLite + uploads -> an empty Supabase project
 server/ai.js           Recommendations: Gemini + local rule fallback; callGemini() shared helper

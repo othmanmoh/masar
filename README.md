@@ -94,6 +94,6 @@ SUPABASE_SECRET_KEY=... (Project Settings ← API Keys ← Secret key)
 
 ## النشر على Vercel
 
-- الملف `vercel.json` جاهز: الصفحات من `public/`، و`/api` و`/uploads` تذهب إلى `api/index.js`.
+- يكتشف Vercel الملف `server.js` تلقائيًا: الصفحات من `public/`، وكل ما عداها (`/api` و`/uploads`) يذهب إلى `server.js`. لا تضف توجيهات (rewrites) في `vercel.json`.
 - في إعدادات المشروع على Vercel أضف نفس مفاتيح `.env`، و`TRUST_PROXY=1`.
 - الخطة المجانية (Hobby) للاستخدام غير التجاري فقط.
