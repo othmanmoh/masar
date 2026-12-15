@@ -32,6 +32,7 @@ Open http://localhost:3000.
 - `npm run db:setup` creates the tables (`server/schema.sql`) and the private image bucket. Safe to repeat.
 - `npm run migrate:sqlite -- --to <project ref>` copies the old `data/masar.db` + `data/uploads/`
   into an **empty** project (reads data/ only). Run only with the owner's yes.
+  The npm scripts read `.env`; for the real project run the script with `node --env-file=.env.masar ...` (git-ignored, owner-written).
 
 ## Data
 

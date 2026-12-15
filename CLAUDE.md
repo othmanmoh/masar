@@ -6,7 +6,7 @@ interventions (Gemini, with a built-in fallback). Teams share surveys; streets a
 PDF reports. Arabic first (RTL), English too. A separate no-server offline PWA lives in `offline/`.
 
 Stack: Node.js >= 22.13, one npm dependency `pg` (Supabase Postgres, D13), `node:http`, hand-written SMTP,
-vanilla ES-module frontend with no build step, Leaflet. Hosting target: Vercel + Supabase (not deployed yet). Details: `docs/architecture.md`.
+vanilla ES-module frontend with no build step, Leaflet. Hosting target: Vercel + Supabase (test deploy on masar-test). Details: `docs/architecture.md`.
 Run: `npm start` -> http://localhost:3000 (owner's window "Masar server"). Offline: `node offline/serve.js` -> :8080.
 Tests: none automated. Test on a separate copy only - `docs/testing.md`.
 
@@ -109,6 +109,9 @@ One line each. Add a trap the first time something fails silently.
 - Don't use CARTO map tiles - they now need an API key (F5).
 - Headless Chrome `--user-data-dir` must be outside Windows Temp (F4).
 - Rate limits are in the database (`rate_limits`): restarting does not clear them.
+- `npm run db:setup` / `migrate:sqlite` load `.env` (= masar-test). For masar: `node --env-file=.env.masar scripts/<script>.mjs`.
+- Vercel uses root `server.js` (default export) as the entry; no rewrites in `vercel.json` - they sent /api POSTs to index.html (F24).
+- `*.vercel.app` is reset from this machine: check deploys through the Vercel dashboard logs, not curl (F25).
 - Git: main + gh-pages (offline/ only) on othmanmoh/masar. PROGRESS.md, progress/, data/ and .env* are ignored.
 - `.env*` files are permission-denied to Claude: the owner edits them; check them only with scripts that print yes/no.
 
