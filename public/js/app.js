@@ -571,6 +571,42 @@ function viewNew() {
     if (r.isStreet && !$('#street').dataset.typed) { $('#street').value = r.name; draw(); }
     if (r.isCoord) addPoint(r.latlng);
   };
+  // Photon (suggestions as you type) is one free public server that is sometimes unreachable (2026-12-15).
+  // After a failure it is skipped for 5 minutes and search falls back to Nominatim, whose usage policy allows
+  // only an explicit search (Enter / Search key), at most one request per second - so no suggestions while typing.
+  let photonDownUntil = 0, lastNominatim = 0;
+  async function photonSearch(q) {
+    const ctr = map.getCenter();
+    // "default" = names as written locally (Arabic in Jordan); the service has no Arabic option of its own.
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${ctr.lat}&lon=${ctr.lng}&lang=${lg() === 'ar' ? 'default' : 'en'}`,
+      { signal: AbortSignal.timeout(6000) }).then(r => { if (!r.ok) throw new Error('photon ' + r.status); return r.json(); });
+    return (r.features || []).map(f => {
+      const p = f.properties;
+      return {
+        latlng: [f.geometry.coordinates[1], f.geometry.coordinates[0]], extent: p.extent,
+        name: p.name || p.street || '', isStreet: p.osm_key === 'highway',
+        sub: [p.osm_key === 'highway' ? t('new.isStreet') : null, p.district || p.locality, p.city || p.county, p.country].filter(Boolean).join(' · '),
+      };
+    }).filter(x => x.name);
+  }
+  async function nominatimSearch(q) {
+    const wait = lastNominatim + 1100 - Date.now();
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    lastNominatim = Date.now();
+    const b = map.getBounds(); // prefer places in view, without excluding the rest
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}&accept-language=${lg()}`,
+      { signal: AbortSignal.timeout(8000) }).then(r => { if (!r.ok) throw new Error('nominatim ' + r.status); return r.json(); });
+    return (Array.isArray(r) ? r : []).map(p => {
+      const bb = (p.boundingbox || []).map(Number); // [south, north, west, east]
+      const parts = String(p.display_name || '').split(', ');
+      const isStreet = p.category === 'highway';
+      return {
+        latlng: [+p.lat, +p.lon], extent: bb.length === 4 && bb.every(Number.isFinite) ? [bb[2], bb[1], bb[3], bb[0]] : undefined,
+        name: p.name || parts[0] || '', isStreet,
+        sub: [isStreet ? t('new.isStreet') : null, ...parts.slice(1, 3)].filter(Boolean).join(' · '),
+      };
+    }).filter(x => x.name);
+  }
   async function search(q, now = false) {
     const my = ++qseq;
     const c = parseCoords(q);
@@ -579,21 +615,20 @@ function viewNew() {
       if (now) return pick(results[0]);
     } else {
       if (q.length < 2) { box.hidden = true; return; }
+      let viaPhoton = Date.now() >= photonDownUntil;
+      if (!viaPhoton && !now) return showResults(`<p class="muted pad">${t('new.pressEnter')}</p>`);
       showResults(`<p class="muted pad">${t('loading')}</p>`);
-      try {
-        const ctr = map.getCenter();
-        // "default" = names as written locally (Arabic in Jordan); the service has no Arabic option of its own.
-        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${ctr.lat}&lon=${ctr.lng}&lang=${lg() === 'ar' ? 'default' : 'en'}`).then(r => r.json());
+      if (viaPhoton) {
+        try { results = await photonSearch(q); }
+        catch { viaPhoton = false; photonDownUntil = Date.now() + 5 * 60000; }
         if (my !== qseq) return;
-        results = (r.features || []).map(f => {
-          const p = f.properties;
-          return {
-            latlng: [f.geometry.coordinates[1], f.geometry.coordinates[0]], extent: p.extent,
-            name: p.name || p.street || '', isStreet: p.osm_key === 'highway',
-            sub: [p.osm_key === 'highway' ? t('new.isStreet') : null, p.district || p.locality, p.city || p.county, p.country].filter(Boolean).join(' · '),
-          };
-        }).filter(x => x.name);
-      } catch { if (my === qseq) showResults(`<p class="muted pad">${t('err.network')}</p>`); return; }
+      }
+      if (!viaPhoton) {
+        if (!now) return showResults(`<p class="muted pad">${t('new.pressEnter')}</p>`);
+        try { results = await nominatimSearch(q); }
+        catch { if (my === qseq) showResults(`<p class="muted pad">${t('err.network')}</p>`); return; }
+        if (my !== qseq) return;
+      }
       if (now && results[0]) return pick(results[0]);
     }
     showResults(results.length
