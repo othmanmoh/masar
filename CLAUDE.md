@@ -6,7 +6,7 @@ interventions (Gemini, with a built-in fallback). Teams share surveys; streets a
 PDF reports. Arabic first (RTL), English too. A separate no-server offline PWA lives in `offline/`.
 
 Stack: Node.js >= 22.13, one npm dependency `pg` (Supabase Postgres, D13), `node:http`, hand-written SMTP,
-vanilla ES-module frontend with no build step, Leaflet. Hosting target: Vercel + Supabase (test deploy on masar-test). Details: `docs/architecture.md`.
+vanilla ES-module frontend with no build step, Leaflet. Hosting: Vercel + Supabase, live on masar (masar-one-kappa.vercel.app); masar-test for testing. Details: `docs/architecture.md`.
 Run: `npm start` -> http://localhost:3000 (owner's window "Masar server"). Offline: `node offline/serve.js` -> :8080.
 Tests: none automated. Test on a separate copy only - `docs/testing.md`.
 
