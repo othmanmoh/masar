@@ -299,6 +299,8 @@ body.full #app { position: fixed; inset: var(--top) 0 0 0; }
 .add-photo:hover { border-color: var(--accent); color: var(--accent); }
 .add-photo .ic { width: 20px; height: 20px; }
 .add-photo small { margin-inline-start: auto; font-size: 12px; }
+.add-photos { display: flex; gap: 8px; }
+.add-photos .add-photo { flex: 1; justify-content: center; }
 .photo { position: relative; width: 120px; }
 .photo img { width: 120px; height: 90px; object-fit: cover; border-radius: var(--r-sm); }
 .photo .icon-btn { position: absolute; top: 4px; inset-inline-end: 4px; background: rgba(255, 255, 255, .92); }

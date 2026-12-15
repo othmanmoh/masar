@@ -284,11 +284,15 @@ function cleanAnswers(raw) {
   return out;
 }
 
-// The guided street photos of a photo survey: [{slot, url}], one per known slot.
+// The guided street photos of a photo survey: [{slot, url}], up to 3 per known slot and 12 in all
+// (same limits as the photo screen in public/js/app.js).
+const PER_SLOT = 3, MAX_STREET_PHOTOS = 12;
 function cleanStreetPhotos(raw) {
   const out = [];
   for (const p of Array.isArray(raw) ? raw : []) {
-    if (p && SLOTS[p.slot] && typeof p.url === 'string' && UPLOAD_URL.test(p.url) && !out.some(x => x.slot === p.slot)) out.push({ slot: p.slot, url: p.url });
+    if (out.length >= MAX_STREET_PHOTOS) break;
+    if (p && SLOTS[p.slot] && typeof p.url === 'string' && UPLOAD_URL.test(p.url) && !out.some(x => x.url === p.url)
+      && out.filter(x => x.slot === p.slot).length < PER_SLOT) out.push({ slot: p.slot, url: p.url });
   }
   return out;
 }
@@ -550,7 +554,7 @@ route('POST', '/api/vision', async ({ user, body }) => {
   const k = 'vision:' + user.id;
   await guard(k, 'vision');
   const images = [];
-  for (const p of list) { const im = await readUpload(p.url); if (im) images.push({ ...im, slot: p.slot }); }
+  for (const p of list) { const im = await readUpload(p.url); if (im) images.push({ ...im, slot: p.slot, url: p.url }); }
   if (images.length < 3) fail(400, 'photos_few');
   await count(k, 'vision');
   try {

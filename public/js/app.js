@@ -115,6 +115,13 @@ async function uploadImage(file, max = 1280) {
   return (await api('POST', '/api/upload', { data: c.toDataURL('image/jpeg', 0.82) })).url;
 }
 
+// Two ways to add photos: the camera directly (`capture`; some phones offer no camera without it),
+// or the gallery / files (several at once). Desktop browsers ignore `capture`.
+const addPhotoButtons = () => `<div class="add-photos">
+  <label class="add-photo">${icon('camera')}<span>${t('photo.camera')}</span><input type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="add-photo">${icon('image')}<span>${t('photo.gallery')}</span><input type="file" accept="image/*" multiple hidden></label>
+</div>`;
+
 // ---------- draft (survey in progress) ----------
 const draftKey = () => 'masar.draft.' + (me?.id ?? 0);
 function loadDraft() { try { return JSON.parse(localStorage.getItem(draftKey())); } catch { return null; } }
@@ -666,17 +673,18 @@ async function viewScan() {
   };
 
   const SLOTS = ['start', 'middle', 'end', 'ground', 'fronts', 'furniture'];
-  const shotOf = k => d.streetPhotos.find(p => p.slot === k);
+  const PER_SLOT = 3, MAX_STREET = 12; // same limits as cleanStreetPhotos in server.js
+  const shotsOf = k => d.streetPhotos.filter(p => p.slot === k);
   const drawPhotos = () => {
     const n = d.streetPhotos.length;
     app.innerHTML = `<div class="page scan">${headOf(t('photo.title'), 0)}
       <h2 class="sec-title"><span class="sec-ic">${icon('camera')}</span>${t('photo.title')}</h2>
       <p class="muted shots-tips">${t('photo.tips')}</p>
-      <ol class="shots">${SLOTS.map((k, i) => { const p = shotOf(k); return `
-        <li class="card shot ${p ? 'done' : ''}" data-slot="${k}">
+      <ol class="shots">${SLOTS.map((k, i) => { const ps = shotsOf(k); return `
+        <li class="card shot ${ps.length ? 'done' : ''}" data-slot="${k}">
           <div><strong>${i + 1}. ${t('photo.' + k)}</strong><small>${t('photo.' + k + '.how')}</small></div>
-          ${p ? `<div class="photo"><img src="${esc(p.url)}" alt=""><button type="button" class="icon-btn sm" data-rm aria-label="${t('remove')}">${icon('x')}</button></div>`
-              : `<label class="add-photo">${icon('camera')}<span>${t('photo.take')}</span><input type="file" accept="image/*" hidden></label>`}
+          ${ps.length ? `<div class="photos">${ps.map(p => `<div class="photo"><img src="${esc(p.url)}" alt=""><button type="button" class="icon-btn sm" data-rm="${esc(p.url)}" aria-label="${t('remove')}">${icon('x')}</button></div>`).join('')}</div>` : ''}
+          ${ps.length >= PER_SLOT ? '' : n >= MAX_STREET ? `<p class="muted small">${t('photo.max', { n: MAX_STREET })}</p>` : addPhotoButtons()}
         </li>`; }).join('')}</ol>
       <label class="consent"><input type="checkbox" id="consent" ${d.consent ? 'checked' : ''}><span>${t('photo.consent')}</span></label>
       <div id="aiState"></div>
@@ -689,19 +697,23 @@ async function viewScan() {
     $('#consent').onchange = e => { d.consent = e.target.checked; saveDraft(d); };
     $$('.shot').forEach(li => {
       const k = li.dataset.slot;
-      const file = $('input[type=file]', li);
-      if (file) file.onchange = async () => {
-        if (!file.files[0]) return;
-        $('.add-photo span', li).textContent = t('uploading');
-        try {
-          const url = await uploadImage(file.files[0]);
-          d.streetPhotos = [...d.streetPhotos.filter(p => p.slot !== k), { slot: k, url }];
-          saveDraft(d);
-        } catch (e) { toast(errText(e), 'bad'); }
+      $$('input[type=file]', li).forEach(file => file.onchange = async () => {
+        const room = Math.min(PER_SLOT - shotsOf(k).length, MAX_STREET - d.streetPhotos.length);
+        const picked = [...file.files].slice(0, Math.max(0, room));
+        if (!picked.length) return;
+        if (file.files.length > picked.length) toast(t('photo.max', { n: MAX_STREET }), 'bad');
+        const lbl = $('span', file.closest('.add-photo'));
+        for (const [i, f] of picked.entries()) {
+          lbl.textContent = picked.length > 1 ? `${t('uploading')} ${i + 1}/${picked.length}` : t('uploading');
+          try {
+            const url = await uploadImage(f);
+            d.streetPhotos = [...d.streetPhotos, { slot: k, url }];
+            saveDraft(d);
+          } catch (e) { toast(errText(e), 'bad'); }
+        }
         drawPhotos();
-      };
-      const rm = $('[data-rm]', li);
-      if (rm) rm.onclick = () => { d.streetPhotos = d.streetPhotos.filter(p => p.slot !== k); saveDraft(d); drawPhotos(); };
+      });
+      $$('[data-rm]', li).forEach(rm => rm.onclick = () => { d.streetPhotos = d.streetPhotos.filter(p => p.url !== rm.dataset.rm); saveDraft(d); drawPhotos(); });
     });
     $('#analyze').onclick = runVision;
   };
@@ -838,7 +850,7 @@ async function viewScan() {
 function applySuggestions(d, sug) {
   for (const q of QUESTIONS) {
     const prev = d.answers[q.id];
-    const s = sug[q.id] ? { v: sug[q.id].v, c: sug[q.id].c, why: sug[q.id].why, slots: sug[q.id].slots || [] } : null;
+    const s = sug[q.id] ? { v: sug[q.id].v, c: sug[q.id].c, why: sug[q.id].why, slots: sug[q.id].slots || [], urls: sug[q.id].urls || [] } : null;
     const fromAi = prev?.v && prev.ai && prev.ai.v === prev.v && prev.ai.c !== 'low';
     const userSet = prev?.v && !fromAi;
     const a = { ...(prev || {}) };
@@ -868,7 +880,9 @@ function qCard(q, d) {
 function aiLine(a, d) {
   const s = a.ai;
   const label = a.v === s.v ? t('ai.used') : !a.v ? t('ai.unsure', { v: t('ans.' + s.v) }) : t('ai.changed', { v: t('ans.' + s.v) });
-  const urls = (s.slots || []).map(k => d?.streetPhotos?.find(p => p.slot === k)).filter(Boolean);
+  // `urls` names the exact photos (several may share a slot); drafts from before 2026-12-15 only have `slots`.
+  const urls = s.urls?.length ? s.urls.map(u => d?.streetPhotos?.find(p => p.url === u)).filter(Boolean)
+    : (s.slots || []).map(k => d?.streetPhotos?.find(p => p.slot === k)).filter(Boolean);
   const shots = urls.length ? `<span class="ai-shots">${urls.map(p => `<button type="button" class="ai-shot" data-src="${esc(p.url)}" aria-label="${t('ai.viewPhoto')}: ${t('photo.' + p.slot)}"><img src="${esc(p.url)}" alt=""></button>`).join('')}</span>` : '';
   return `<div class="q-ai ${a.v === s.v ? 'used' : ''}">${icon('camera')}<div><span><b>${label}</b>${s.why ? ` · ${esc(s.why)}` : ''}</span>${shots}</div></div>`;
 }
@@ -921,9 +935,8 @@ function photoBlock(photos) {
       <div class="photo"><img src="${esc(p)}" alt=""><button type="button" class="icon-btn sm" data-rm="${i}" aria-label="${t('remove')}">${icon('x')}</button></div>`).join('')}
     </div>` : ''}
     ${full ? `<p class="muted small">${t('scan.photosMax', { n: MAX_PHOTOS })}</p>` : `
-    <label class="add-photo">${icon('camera')}<span>${photos.length ? t('scan.addMore') : t('scan.addPhoto')}</span>
-      <small>${photos.length ? `${photos.length} / ${MAX_PHOTOS}` : t('optional')}</small>
-      <input type="file" accept="image/*" multiple hidden></label>`}`;
+    ${addPhotoButtons()}
+    <p class="muted small">${photos.length ? `${photos.length} / ${MAX_PHOTOS}` : `${t('scan.addPhoto')} · ${t('optional')}`}</p>`}`;
 }
 
 function bindQuestions(d) {
@@ -946,7 +959,6 @@ function bindQuestions(d) {
       li.classList.add('done'); li.classList.remove('missing');
       $$('.seg button', li).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
     });
-    const file = $('input[type=file]', li);
     const setPhotos = list => {
       const a = { ...(d.answers[id] || {}) };
       delete a.photo;
@@ -955,12 +967,12 @@ function bindQuestions(d) {
       if (!a.v && !a.photos && !a.ai) delete d.answers[id];
       saveDraft(d);
     };
-    if (file) file.onchange = async () => {
+    $$('input[type=file]', li).forEach(file => file.onchange = async () => {
       const current = photosOf(d.answers[id]);
       const picked = [...file.files].slice(0, MAX_PHOTOS - current.length);
       if (!picked.length) return;
       if (file.files.length > picked.length) toast(t('scan.photosMax', { n: MAX_PHOTOS }), 'bad');
-      const lbl = $('.add-photo span', li);
+      const lbl = $('span', file.closest('.add-photo'));
       const uploaded = [];
       for (const [i, f] of picked.entries()) {
         lbl.textContent = `${t('uploading')} ${i + 1}/${picked.length}`;
@@ -968,7 +980,7 @@ function bindQuestions(d) {
       }
       setPhotos([...current, ...uploaded]);
       rebind();
-    };
+    });
     $$('[data-rm]', li).forEach(b => b.onclick = () => {
       setPhotos(photosOf(d.answers[id]).filter((_, i) => i !== +b.dataset.rm));
       rebind();

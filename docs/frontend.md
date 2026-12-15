@@ -48,18 +48,22 @@ and a language switch.
 
 **Survey method** (first screen of `#/scan`, only when `/api/config` says `ai`)
 - «بالصور» (photo survey) or «يدوياً» (manual). Without Gemini the choice is skipped (manual).
-- Photo survey: 6 guided photo slots with instructions (`photo.<slot>` / `photo.<slot>.how` in i18n), a consent
+- Photo survey: 6 guided photo slots with instructions (`photo.<slot>` / `photo.<slot>.how` in i18n), up to 3 photos
+  per slot and 12 in all (since 2026-12-15; the server enforces the same in `cleanStreetPhotos`), a consent
   checkbox, «حلّل الصور» (needs >= 3 photos + consent). On failure: retry or continue manually; photos are kept.
+- Adding photos (street slots and question photos): two buttons, «صوّر» (`capture="environment"`, opens the camera)
+  and «من المعرض» (several at once) - `addPhotoButtons()`. Added 2026-12-15: on the owner's Android phone a
+  plain `accept="image/*"` input offered no camera.
 - After analysis the normal question steps open with suggestions filled in (`applySuggestions`): high/medium
   pre-selected, low shown as «اقتراح غير مؤكد» but not selected; a surveyor's own choice is never overwritten.
-  Each card shows the suggestion line (`aiLine`) with thumbnails of the photos it relied on (`ai.slots`); a tap opens
+  Each card shows the suggestion line (`aiLine`) with thumbnails of the photos it relied on (`ai.urls`; older drafts `ai.slots`); a tap opens
   the photo full screen (`viewPhoto`). «رجوع» on step 1 goes back to the photos / method choice.
 - Draft fields: `method`, `streetPhotos`, `consent`, `aiDone`, `aiCount`; answers may carry `ai`.
 
 **Questions**
 - One criterion per step, progress bar.
 - Each card: text, hint, evening tag, 3-way segmented control.
-- Photo questions: up to 6 photos (multi-select, thumbnails with remove, counter).
+- Photo questions: up to 6 photos (camera or gallery multi-select, thumbnails with remove, counter).
   A photo-only entry does **not** count as answered.
 - Contradiction notes (`CHECKS` in app.js, both survey modes): 6 answer pairs that are close to impossible together
   (w1/w2, w1/w5, o1/p3, o1/o2, s5/a5, c5/a2). A note appears under both cards as soon as both are answered and

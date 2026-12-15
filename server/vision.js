@@ -1,7 +1,7 @@
 // Photo survey: Gemini reads the surveyor's street photos and suggests answers for the questions a photo can show.
 // The surveyor always reviews the suggestions before saving; nothing here is final and nothing here changes the score rules.
 //
-// Result: { answers: { [qid]: { v: 'yes'|'no', c: 'high'|'medium'|'low', why, photos: [n], slots: ['start', ...] } }, asked, model }
+// Result: { answers: { [qid]: { v: 'yes'|'no', c: 'high'|'medium'|'low', why, photos: [n], slots: ['start', ...], urls: ['/uploads/...'] } }, asked, model }
 // Questions missing from `answers` were not visible in the photos ("unknown") and are left to the surveyor.
 import { QUESTIONS } from '../public/js/questions.js';
 import { callGemini, scrubIds } from './ai.js';
@@ -147,7 +147,10 @@ Never describe people's faces or read out number plates.`;
   });
   // Photo numbers -> slot names, so the browser can show the photo behind each suggestion
   // even if an unreadable photo was dropped and the numbering shifted.
-  for (const a of Object.values(r.out)) a.slots = [...new Set(a.photos.map(p => images[p - 1]?.slot).filter(Boolean))];
+  for (const a of Object.values(r.out)) {
+    a.slots = [...new Set(a.photos.map(p => images[p - 1]?.slot).filter(Boolean))];
+    a.urls = [...new Set(a.photos.map(p => images[p - 1]?.url).filter(Boolean))];
+  }
   return { answers: r.out, asked: ids, model: r.model };
 }
 
