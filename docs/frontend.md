@@ -38,7 +38,7 @@ and a language switch.
 - Search: Photon (`photon.komoot.io`, `lang=default` for Arabic names), suggestions as you type,
   biased to the map centre, 6 s timeout. Fallback (since 2026-12-15, when Photon was unreachable for a while):
   after a Photon failure it is skipped for 5 minutes and Enter / Search queries Nominatim instead (`/search`,
-  biased to the visible map, at most 1 request per second, no as-you-type - Nominatim's usage policy);
+  Jordan only `countrycodes=jo`, biased to the visible map, at most 1 request per second, no as-you-type - Nominatim's usage policy);
   while typing the box says «اضغط «بحث» أو Enter لعرض النتائج» (`new.pressEnter`). Also parses coordinates: decimal, DMS like
   `31° 56' 22.97" N 35° 55' 33.01" E`, and Google Maps `@lat,lng` or `?q=` links.
 - Tap to add waypoints; draggable; tapping a middle point removes it. Start pin green, end pin red.

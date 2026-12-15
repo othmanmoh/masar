@@ -593,8 +593,9 @@ function viewNew() {
     const wait = lastNominatim + 1100 - Date.now();
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
     lastNominatim = Date.now();
-    const b = map.getBounds(); // prefer places in view, without excluding the rest
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}&accept-language=${lg()}`,
+    // Jordan only (without it "شارع الجامعة" returned Jerusalem and Kabul); places in view come first.
+    const b = map.getBounds();
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=jo&q=${encodeURIComponent(q)}&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}&accept-language=${lg()}`,
       { signal: AbortSignal.timeout(8000) }).then(r => { if (!r.ok) throw new Error('nominatim ' + r.status); return r.json(); });
     return (Array.isArray(r) ? r : []).map(p => {
       const bb = (p.boundingbox || []).map(Number); // [south, north, west, east]
