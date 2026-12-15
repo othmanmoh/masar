@@ -142,7 +142,7 @@ Never describe people's faces or read out number plates.`;
   };
 
   const r = await callGemini({
-    parts, schema, temperature: 0.1, budgetMs: 120000, perCallMs: 35000, retryTimeout: false,
+    parts, schema, temperature: 0.1, budgetMs: 240000, perCallMs: 35000, retryTimeout: false,
     parse: raw => check(raw, n),
   });
   // Photo numbers -> slot names, so the browser can show the photo behind each suggestion

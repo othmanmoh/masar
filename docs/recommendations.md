@@ -50,7 +50,7 @@ Rules in the prompt:
   items first, then the guided street photos, at most 8, each with a label (which failed item / which slot).
 - Prompt additions: base each action on what is visible and name the place; mention only what is clearly
   visible; never describe people or plates; the surveyor's answers win over the photos; never mention the photos in the text.
-- With images: 120 s budget, 45 s per model, a timed-out model is not retried (`retryTimeout: false`);
+- With images: 240 s budget (was 120 s until 2026-12-15), 45 s per model, a timed-out model is not retried (`retryTimeout: false`);
   the last model in the list may use all remaining time. Result gets `photos: n`.
 
 ## Shared Gemini call
@@ -68,11 +68,12 @@ the recommendations and by the photo analysis. `parse` may throw to reject an an
 - `check()` keeps only yes/no answers that cite a real photo number and have evidence; absence questions
   (rule says "medium at most") are capped at medium for "no"; judgment questions p3, l3, l5 (`CAP_ANY`) are capped
   at medium for any answer. On screen high and medium look the same (both pre-selected); only "low" is left unselected.
-- Evidence lines in the user's language, ids scrubbed. 120 s budget, 35 s per model, no timeout retry.
+- Evidence lines in the user's language, ids scrubbed. 240 s budget (was 120 s until 2026-12-15: phone photos timed out at 2:00), 35 s per model, no timeout retry.
+  Vercel's limit is 300 s, so keep the budget under it.
 
 ## Storage and UI
 
 - Stored in `surveys.ai` with `{source, model, thinking, lang, at}` (+ `photos` when photos were used).
-- Gemini takes ~10-40 s (Google is sometimes busy); with photos up to ~2 min. The UI shows a spinner.
+- Gemini takes ~10-40 s (Google is sometimes busy); with photos ~2 min, up to 4 min on busy days. The UI shows a spinner.
 - Older stored results may have `addresses` (free text) instead of `fixes`; the UI handles both.
 - Privacy: answers are always sent to Gemini; photos only with the surveyor's consent.

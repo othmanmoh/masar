@@ -178,7 +178,7 @@ Keep titles under 6 words and each action to one or two sentences.`;
   if (images.length) images.forEach((im, i) => parts.push({ text: `Photo ${i + 1}: ${im.label}` }, { inlineData: { mimeType: im.mime, data: im.data } }));
   const r = await callGemini({
     parts, schema, temperature: 0.4, thinking: opts.thinking, models: opts.models,
-    budgetMs: images.length ? 120000 : 60000, perCallMs: images.length ? 45000 : 30000, retryTimeout: !images.length,
+    budgetMs: images.length ? 240000 : 60000, perCallMs: images.length ? 45000 : 30000, retryTimeout: !images.length,
     parse: raw => clean(raw, failedIds),
   });
   const out = r.out;
